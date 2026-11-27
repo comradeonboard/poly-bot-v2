@@ -12,7 +12,11 @@ model edge, turnover, positions, logs and a backtester.
 
 Newest first. Older entries are kept and marked `(previous)` instead of being deleted - never rewrite history.
 
-### 2026-11-27 - New v2 machine console
+### 2026-11-27 - Push 38f2b58
+
+- ui: new v2 machine console
+
+### 2026-11-27 - New v2 machine console (previous)
 
 - Replaced the old DOS dashboard with the new v2 machine console.
 - Added model book edge oscillator, state space estimator, inventory phase portrait, equity trace and live quant metrics.
