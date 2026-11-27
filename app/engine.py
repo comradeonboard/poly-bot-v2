@@ -13,6 +13,7 @@ from .market_data import MarketData
 from .models import Market, Quote, Signal, Trade, new_id
 from .storage import Storage
 from .strategy import Strategy
+from .v2 import EdgeState, v2_quote, turnover_score, update_fair
 
 log = logging.getLogger(__name__)
 
@@ -26,6 +27,8 @@ class BotEngine:
         self.strategy = Strategy(settings)
         self.broker = make_broker(settings, storage.state_path)
         self.inventories: dict[str, Inventory] = dict(self.broker.inventories)
+        self.fair_states: dict[str, EdgeState] = {}
+        self.signals: dict[str, dict] = {}
         self.history: dict[str, list[tuple[float, float]]] = {}
         self.quotes: dict[str, Quote] = {}
         self.markets: dict[str, Market] = {}
@@ -144,6 +147,15 @@ class BotEngine:
             )
             if signal.action == "EXIT":
                 await self._execute_exit(position, quote, signal)
+
+        if self.settings.strategy == "v2":
+            await self._v2_engine(markets, quotes, now)
+            self.storage.snapshot(
+                self.broker.equity(quotes),
+                getattr(self.broker, "cash", 0.0),
+                self.broker.exposure(),
+            )
+            return
 
         if self.settings.strategy == "pair":
             await self._pair_entries(markets, quotes, now)
@@ -270,6 +282,108 @@ class BotEngine:
             except BrokerError as exc:
                 self.last_error = str(exc)
                 self._log("error", f"Pair skipped: {exc}")
+
+    async def _v2_engine(self, markets, quotes: dict[str, Quote], now: float) -> None:
+        for market_id, inventory in list(self.inventories.items()):
+            if market_id in quotes:
+                continue
+            market = self.markets.get(market_id) or self._market_from_inventory(inventory)
+            await self.broker.cancel_quotes(market)
+            log.info("V2 dropped %s after window disappeared", market_id)
+            self._drop_inventory(market_id)
+            self.fair_states.pop(market_id, None)
+            self.signals.pop(market_id, None)
+
+        for market in markets:
+            quote = quotes.get(market.id)
+            if quote is None:
+                continue
+            inventory = self.inventories.get(market.id)
+            if inventory is None:
+                inventory = Inventory(
+                    market_id=market.id, question=market.question,
+                    condition_id=market.condition_id, yes_token=market.yes_token,
+                    no_token=market.no_token, category=market.category,
+                    window_end=market.window_end, opened_at=now,
+                )
+                self.inventories[market.id] = inventory
+                self.broker.inventories[market.id] = inventory
+            inventory.question = market.question
+            inventory.condition_id = market.condition_id
+            inventory.window_end = market.window_end
+
+            before_shares = inventory.yes_shares + inventory.no_shares
+            filled_cost = await self.broker.sync_fills(market, inventory, quote)
+            if filled_cost > 0:
+                new_shares = inventory.yes_shares + inventory.no_shares - before_shares
+                self._record_maker_fill(market, inventory, new_shares, filled_cost)
+
+            if should_merge(inventory, self.settings):
+                pairs = inventory.pairs
+                pnl = await self.broker.merge(market, inventory)
+                if pnl > 0:
+                    self._record_maker_close(
+                        market, inventory, pnl, "merge", shares=pairs, amount=pairs
+                    )
+
+            remaining = market.window_end - now if market.window_end else 1e9
+            if remaining <= self.settings.force_exit_seconds:
+                pnl = await self.broker.close_inventory(
+                    market, inventory, quote, "forced pre-resolution exit"
+                )
+                self._record_maker_close(market, inventory, pnl, "forced pre-resolution exit")
+                self._drop_inventory(market.id)
+                self.fair_states.pop(market.id, None)
+                self.signals.pop(market.id, None)
+                continue
+
+            state = self.fair_states.setdefault(market.id, EdgeState())
+            update_fair(state, quote, self.settings, now)
+            turnover = turnover_score(state, inventory, quote, self.settings)
+            self.signals[market.id] = {
+                "fair": round(state.fair, 4),
+                "book": round(quote.mid, 4),
+                "oscillator": round(state.oscillator, 4),
+                "turnover": round(turnover, 2),
+                "residual": round(inventory.residual, 2),
+                "pairs": round(inventory.pairs, 2),
+                "pair_cost": round(inventory.pair_cost, 4),
+                "seconds_to_end": round(max(0.0, remaining), 1),
+            }
+
+            if self.kill_switch:
+                continue
+            ok, _reason = self.strategy.is_tradable(market, quote, now)
+            if not ok:
+                continue
+            allowed, _reason = can_quote(inventory, self.settings, self.kill_switch)
+            if not allowed:
+                continue
+            if not self._risk_allows():
+                break
+            budget = min(
+                self.settings.quote_size,
+                self.settings.max_exposure - self.broker.exposure(),
+            )
+            if budget < 1:
+                continue
+            up_price, down_price, reason = v2_quote(
+                state, inventory, quote, self.settings, now, fresh=True
+            )
+            if up_price <= 0 and down_price <= 0:
+                continue
+            try:
+                await self.broker.place_quotes(market, up_price, down_price, budget, quote)
+                self._log(
+                    "info",
+                    f"V2 QUOTE [{market.category}] {market.question[:50]} | "
+                    f"UP {up_price:.2f} DOWN {down_price:.2f} | "
+                    f"fair {state.fair:.3f} osc {state.oscillator:+.3f} "
+                    f"turnover {turnover:.1f}/hr | {reason}",
+                )
+            except BrokerError as exc:
+                self.last_error = str(exc)
+                self._log("error", f"V2 quote skipped: {exc}")
 
     def _drop_inventory(self, market_id: str) -> None:
         self.inventories.pop(market_id, None)
@@ -414,6 +528,10 @@ class BotEngine:
         return {
             "status": self.status,
             "mode": self.settings.mode,
+            "strategy": self.settings.strategy,
+            "model_signals": dict(self.signals),
+            "matched_pairs": round(sum(inv.pairs for inv in self.inventories.values()), 2),
+            "residual_shares": round(sum(inv.residual for inv in self.inventories.values()), 2),
             "live_unlocked": self.settings.allow_live,
             "kill_switch": self.kill_switch,
             "ticks": self.tick_count,

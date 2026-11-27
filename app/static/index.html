@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Poly Pair - Up/Down Machine</title>
+<title>Poly Pair V2 - Up/Down Machine</title>
 <style>
   :root { --bg:#000080; --fg:#ffff00; --dim:#b9b9ff; --red:#ff6b6b; --green:#6bff9a; --line:#ffff00 }
   * { box-sizing:border-box }
@@ -50,7 +50,7 @@
 </head>
 <body>
 <header>
-  <b>POLY PAIR</b>
+  <b>POLY PAIR V2</b>
   <span id="mode">live</span>
   <span id="armed">NO KEY</span>
   <span id="who"></span>
@@ -82,6 +82,10 @@
       <div class="card"><small>Win rate</small><b id="winrate">-</b></div>
       <div class="card"><small>Trades</small><b id="tradesCount">-</b></div>
       <div class="card"><small>Markets</small><b id="marketsCount">-</b></div>
+      <div class="card"><small>Matched pairs</small><b id="matched">-</b></div>
+      <div class="card"><small>Residual shares</small><b id="residual">-</b></div>
+      <div class="card"><small>Model edge</small><b id="modelEdge">-</b></div>
+      <div class="card"><small>Turnover / hr</small><b id="turnover">-</b></div>
     </div>
   </section>
 
@@ -125,10 +129,13 @@ const cls = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
 let config = {};
 let markets = [];
 let sessionState = {};
+let statusState = {};
 
 const FIELDS = [
   ['max_trade','SIZE $'], ['max_exposure','MAX EXPOSURE $'], ['max_positions','MAX POSITIONS'],
-  ['taker_fee_buffer','TAKER FEE'], ['pair_min_edge','MIN EDGE'], ['poll_seconds','POLL SEC']
+  ['fair_gain','FAIR GAIN'], ['book_weight','BOOK WEIGHT'], ['edge_threshold','EDGE THRESHOLD'],
+  ['hedge_threshold','HEDGE THRESHOLD'], ['min_turnover','MIN TURNOVER'],
+  ['taker_fee_buffer','TAKER FEE'], ['poll_seconds','POLL SEC']
 ];
 $('fields').innerHTML = FIELDS.map(([k,label]) =>
   `<label>${label}<input id="f_${k}" type="number" step="any"></label>`).join('');
@@ -160,20 +167,19 @@ function renderSession(session) {
 }
 
 function sigmaLine() {
-  const now = Date.now() / 1000;
-  const row = markets.filter(m => m.quote && (!m.window_end || m.window_end > now))
-    .sort((a,b) => a.window_end - b.window_end)[0];
-  if (!row) return 'SIGMA = waiting for book...';
-  const up = row.quote.yes_ask, down = row.quote.no_ask;
-  const total = up + down;
-  const fee = Number(config.taker_fee_buffer ?? 0.035);
-  const edgeNeed = Number(config.pair_min_edge ?? 0.005);
-  const edge = 1 - total - fee;
-  const verdict = edge >= edgeNeed ? `edge ${edge.toFixed(3)}. BUY BOTH.` : 'no edge, scanning.';
-  return `SIGMA = ${up.toFixed(3)} + ${down.toFixed(3)} = ${total.toFixed(3)}. ${verdict}`;
+  const signals = Object.values(statusState.model_signals || {});
+  if (!signals.length) return 'SIGMA = waiting for model...';
+  const row = signals.sort((a,b) => b.turnover - a.turnover)[0];
+  const verdict = Math.abs(row.oscillator) >= Number(config.edge_threshold ?? 0.025)
+    ? (row.oscillator > 0 ? 'UP CHEAP. QUOTE UP.' : 'DOWN CHEAP. QUOTE DOWN.')
+    : 'no edge, scanning.';
+  return `SIGMA = FAIR ${row.fair.toFixed(3)} VS BOOK ${row.book.toFixed(3)} = ` +
+    `${row.oscillator >= 0 ? '+' : ''}${row.oscillator.toFixed(3)}. ${verdict}`;
 }
 
 function renderStatus(s) {
+  statusState = s;
+  $('sigma').textContent = sigmaLine();
   const running = s.status === 'running';
   $('mode').textContent = 'MODE ' + s.mode.toUpperCase() + ' / ' + (s.strategy || 'pair').toUpperCase();
   $('armed').textContent = config.has_credentials ? 'LIVE KEY ARMED' : 'NO KEY';
@@ -191,6 +197,13 @@ function renderStatus(s) {
   $('winrate').textContent = s.win_rate + '%';
   $('tradesCount').textContent = s.trades_today;
   $('marketsCount').textContent = s.tracked_markets;
+  $('matched').textContent = Number(s.matched_pairs || 0).toFixed(0);
+  $('residual').textContent = Number(s.residual_shares || 0).toFixed(0);
+  const signals = Object.values(s.model_signals || {});
+  const best = signals.sort((a,b) => b.turnover - a.turnover)[0];
+  $('modelEdge').textContent = best ? `${best.oscillator >= 0 ? '+' : ''}${best.oscillator.toFixed(3)}` : '-';
+  $('modelEdge').className = best ? cls(best.oscillator) : '';
+  $('turnover').textContent = best ? best.turnover.toFixed(1) : '-';
   $('hint').textContent = s.kill_switch
     ? 'KILL SWITCH ACTIVE. Entries stopped.'
     : (config.has_credentials ? 'Real account armed. Pairs use the wallet in .env.' : 'Add POLYMARKET_PRIVATE_KEY to .env to arm real orders.');
@@ -210,11 +223,14 @@ function renderMarkets(rows) {
   const now = Date.now() / 1000;
   const body = rows.filter(m => m.quote).slice(0,24).map(m => {
     const up = m.quote.yes_ask, down = m.quote.no_ask, sum = up + down;
+    const sig = (statusState.model_signals || {})[m.id] || {};
     const ends = m.window_end ? Math.max(0, m.window_end - now) : 0;
     return `<tr><td>${esc(m.category)} ${esc(m.asset)}</td><td>${up.toFixed(3)}</td><td>${down.toFixed(3)}</td>
-      <td class="${sum < 0.96 ? 'pos' : ''}">${sum.toFixed(3)}</td><td>${ends ? ends.toFixed(0)+'s' : '-'}</td></tr>`;
+      <td>${sig.fair != null ? sig.fair.toFixed(3) : '-'}</td>
+      <td class="${cls(sig.oscillator || 0)}">${sig.oscillator != null ? sig.oscillator.toFixed(3) : '-'}</td>
+      <td>${ends ? ends.toFixed(0)+'s' : '-'}</td></tr>`;
   }).join('');
-  $('markets').innerHTML = body ? `<table><thead><tr><th>Market</th><th>Up ask</th><th>Down ask</th><th>Sigma</th><th>Ends</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">No live books</div>';
+  $('markets').innerHTML = body ? `<table><thead><tr><th>Market</th><th>Up ask</th><th>Down ask</th><th>Fair</th><th>Edge</th><th>Ends</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">No live books</div>';
 }
 
 function renderLogs(rows) {

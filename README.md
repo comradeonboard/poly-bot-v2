@@ -1,15 +1,26 @@
-# Poly Bot - Up/Down market machine
+# Poly Bot v2 - Up/Down market machine
 
-Local, self-hosted trading machine for Polymarket Up/Down markets. This laptop is the server:
-the web UI has **Start** and **Stop** buttons, live risk cards, positions, logs and a backtester.
+Local, self-hosted trading machine for Polymarket Up/Down markets. v2 is a two-sided inventory
+machine: it filters a fair Up probability, compares it with the book, quotes the cheap side,
+hedges into matched pairs, merges pairs back into collateral and caps one-sided residual risk.
+This laptop is the server. The web UI has **Start** and **Stop** buttons, live risk cards,
+model edge, turnover, positions, logs and a backtester.
 
-**Dashboard:** https://comradeonboard.github.io/poly-bot/
+**Dashboard:** https://comradeonboard.github.io/poly-bot-v2/
 
 ## Update Log
 
 Newest first. Older entries are kept and marked `(previous)` instead of being deleted - never rewrite history.
 
-### 2026-11-27 - Push b149eb7
+### 2026-11-27 - Poly Bot v2
+
+- Created new repo comradeonboard/poly-bot-v2 from the current machine.
+- Added the v2 two-sided inventory engine: filtered fair probability, book imbalance tilt, edge oscillator, hedge side selection and capital turnover ranking.
+- Matched pairs are merged back into collateral and residual shares are capped.
+- Dashboard now shows fair probability, model edge, turnover, matched pairs and residual shares.
+- v2 is the default strategy. The older pair and maker strategies remain selectable.
+
+### 2026-11-27 - Push b149eb7 (previous)
 
 - Initial build
 
@@ -82,23 +93,28 @@ daily finance markets. It caches results for `PB_DISCOVERY_REFRESH_SECONDS`.
 
 ## Live by default
 
-The dashboard now runs the simple Up/Down pair rule from the video. When `Up ask + Down ask`
-is below `1 - taker fee - minimum edge`, it buys both legs and merges them back into collateral.
-The built in taker fee buffer is 3.5 cents, so a 0.970 pair is skipped and a 0.960 pair is allowed.
+v2 keeps a filtered fair Up probability on the logit scale, tilts it with book imbalance, and
+shows the difference as the model edge oscillator. When the oscillator clears `PB_EDGE_THRESHOLD`
+it posts a bid on the cheap side. When one side becomes heavy it posts the opposite side instead,
+so the position moves toward matched inventory. Matched Up and Down pairs are merged back into
+collateral. Opportunities are ranked by capital turnover, and quotes stop when residual,
+exposure, pair cost or turnover limits are hit.
 
 Put a funded wallet key in `.env` before pressing Start. The SDK derives CLOB credentials from
 that key, so there are no API keys to paste into the UI.
 
 There is no guaranteed win rate. Risk caps and the daily kill switch are the guardrails.
-`PB_STRATEGY=maker` still enables the post-only two-sided maker engine if you want that mode.
+`PB_STRATEGY=pair` still enables the simple DOS pair rule from the other video.
+`PB_STRATEGY=maker` still enables the older post-only two-sided maker engine.
 
 ## Architecture
 
 - `app/discovery.py` - finds the four Up/Down families.
 - `app/market_data.py` - Gamma + CLOB public order books.
-- `app/maker.py` - inventory, skewed post-only bids, pair-cost target, merge triggers.
+- `app/v2.py` - fair probability filter, edge oscillator, hedge side selection, turnover score.
+- `app/maker.py` - inventory, pair-cost target, merge triggers, residual caps.
 - `app/strategy.py` - momentum + order-book imbalance + z-score agreement; no-trade otherwise.
-- `app/engine.py` - lifecycle, maker loop, fill sync, merge, risk gates, forced exit, tick recording.
+- `app/engine.py` - lifecycle, v2 loop, fill sync, merge, risk gates, forced exit, tick recording.
 - `app/brokers.py` - paper fills walk the real book; live fills use the official `polymarket-client` SDK.
 - `app/backtest.py` - replays stored ticks and sweeps parameters.
 - `app/server.py` / `app/static/index.html` - local control UI and REST API.
@@ -117,9 +133,9 @@ cp .env.example .env
 # open http://127.0.0.1:8000
 ```
 
-Default is **live**. Set `POLYMARKET_PRIVATE_KEY` in `.env`, run `./run.sh`, open the dashboard
-and press **Start**. The bot will refuse to start without a key. It then quotes both sides of the
-enabled Up/Down windows and merges pairs as they accumulate.
+Default is **live** with `PB_STRATEGY=v2`. Set `POLYMARKET_PRIVATE_KEY` in `.env`, run `./run.sh`,
+open the dashboard and press **Start**. The bot will refuse to start without a key. It then runs
+the fair probability and hedging loop on the enabled Up/Down windows and merges matched pairs.
 
 ### Dashboard link
 

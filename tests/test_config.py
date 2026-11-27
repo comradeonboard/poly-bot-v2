@@ -7,13 +7,16 @@ def test_live_is_default_and_unlocked(monkeypatch):
     for name in (
         "PB_MODE", "PB_ALLOW_LIVE", "POLYMARKET_PRIVATE_KEY", "PB_CORS_ORIGINS",
         "PB_CATEGORIES", "PB_CRYPTO_ASSETS", "PB_COMMODITY_ASSETS", "PB_UI_TOKEN",
+        "PB_STRATEGY",
     ):
         monkeypatch.delenv(name, raising=False)
     settings = Settings.from_env()
     assert settings.mode == "live"
     assert settings.allow_live is True
-    assert settings.strategy == "pair"
+    assert settings.strategy == "v2"
     assert settings.taker_fee_buffer == 0.035
+    assert settings.fair_gain == 0.28
+    assert settings.hedge_threshold == 0.18
 
 
 def test_live_requires_private_key(monkeypatch):

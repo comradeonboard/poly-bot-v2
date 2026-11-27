@@ -36,7 +36,7 @@ class Settings:
     # Runtime
     mode: str = "live"
     allow_live: bool = True
-    strategy: str = "pair"
+    strategy: str = "v2"
     host: str = "127.0.0.1"
     port: int = 8000
     poll_seconds: float = 2.0
@@ -86,6 +86,13 @@ class Settings:
     taker_fee_buffer: float = 0.035
     pair_min_edge: float = 0.005
 
+    # v2 fair probability and capital turnover engine
+    fair_gain: float = 0.28
+    book_weight: float = 0.35
+    edge_threshold: float = 0.025
+    hedge_threshold: float = 0.18
+    min_turnover: float = 5.0
+
     # Maker quotation (two-sided pair collection)
     pair_target: float = 0.97
     quote_offset: float = 0.01
@@ -133,7 +140,7 @@ class Settings:
         return cls(
             mode=str(_get("PB_MODE", "live")).lower(),
             allow_live=bool(_get("PB_ALLOW_LIVE", "true", lambda v: v.lower() in {"1", "true", "yes"})),
-            strategy=str(_get("PB_STRATEGY", "pair")).lower(),
+            strategy=str(_get("PB_STRATEGY", "v2")).lower(),
             host=str(_get("PB_HOST", "127.0.0.1")),
             port=int(_get("PB_PORT", 8000)),
             poll_seconds=float(_get("PB_POLL_SECONDS", 2.0)),
@@ -179,6 +186,11 @@ class Settings:
             arb_min_edge=float(_get("PB_ARB_MIN_EDGE", 0.02)),
             taker_fee_buffer=float(_get("PB_TAKER_FEE_BUFFER", 0.035)),
             pair_min_edge=float(_get("PB_PAIR_MIN_EDGE", 0.005)),
+            fair_gain=float(_get("PB_FAIR_GAIN", 0.28)),
+            book_weight=float(_get("PB_BOOK_WEIGHT", 0.35)),
+            edge_threshold=float(_get("PB_EDGE_THRESHOLD", 0.025)),
+            hedge_threshold=float(_get("PB_HEDGE_THRESHOLD", 0.18)),
+            min_turnover=float(_get("PB_MIN_TURNOVER", 5.0)),
             pair_target=float(_get("PB_PAIR_TARGET", 0.97)),
             quote_offset=float(_get("PB_QUOTE_OFFSET", 0.01)),
             inventory_skew=float(_get("PB_INVENTORY_SKEW", 0.03)),
@@ -212,8 +224,8 @@ class Settings:
     def validate(self) -> None:
         if self.mode not in {"paper", "live"}:
             raise ValueError("PB_MODE must be 'paper' or 'live'")
-        if self.strategy not in {"pair", "maker"}:
-            raise ValueError("PB_STRATEGY must be 'pair' or 'maker'")
+        if self.strategy not in {"v2", "pair", "maker"}:
+            raise ValueError("PB_STRATEGY must be 'v2', 'pair', or 'maker'")
         if self.mode == "live" and not self.allow_live:
             raise ValueError("Live mode is locked. Set PB_ALLOW_LIVE=true to unlock it.")
         if self.mode == "live" and not self.private_key:
