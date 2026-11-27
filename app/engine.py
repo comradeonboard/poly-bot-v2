@@ -519,6 +519,8 @@ class BotEngine:
                 "pair_cost": data["pair_cost"],
                 "balance": data["balance"],
                 "residual": data["residual"],
+                "up_shares": data["up_shares"],
+                "down_shares": data["down_shares"],
             })
         equity = self.broker.equity(self.quotes)
         categories: dict[str, int] = {}

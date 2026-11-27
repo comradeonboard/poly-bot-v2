@@ -3,139 +3,250 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Poly Pair V2 - Up/Down Machine</title>
+<title>Poly Pair V2 - Machine Console</title>
 <style>
-  :root { --bg:#000080; --fg:#ffff00; --dim:#b9b9ff; --red:#ff6b6b; --green:#6bff9a; --line:#ffff00 }
+  :root {
+    --bg:#030616; --panel:#07112d; --panel2:#0a1940; --line:#1d4ed8;
+    --fg:#e8f1ff; --dim:#7f96c8; --cyan:#38e8ff; --yellow:#ffe45e;
+    --green:#5dff9b; --red:#ff6d7a; --violet:#b98cff;
+  }
   * { box-sizing:border-box }
-  body { margin:0; background:var(--bg); color:var(--fg);
-    font:14px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace; padding-bottom:46px }
-  header { display:flex; gap:18px; align-items:center; padding:10px 16px;
-    border-bottom:2px solid var(--fg); letter-spacing:.08em; text-transform:uppercase }
-  header b { font-size:18px }
-  .status { margin-left:auto; color:var(--dim) }
-  header button { padding:4px 8px; font-size:11px }
-  #who { color:var(--dim); font-size:11px }
-  main { padding:14px 16px 24px; display:grid; gap:12px; max-width:1500px; margin:auto }
-  section { border:2px solid var(--fg); padding:12px }
-  h2 { font-size:12px; margin:0 0 10px; letter-spacing:.14em; text-transform:uppercase }
-  #sigma { font-size:22px; font-weight:700; padding:16px 0; text-align:center; letter-spacing:.02em }
-  #hint { color:var(--dim); font-size:12px; margin-top:10px }
-  .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center }
-  button, input, select { font:inherit; background:#000080; color:var(--fg);
-    border:1px solid var(--fg); padding:8px 12px; border-radius:0; cursor:pointer }
-  button:hover:not(:disabled) { background:var(--fg); color:#000080 }
-  button:disabled { opacity:.35; cursor:default }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px }
-  .card { border:1px solid var(--line); padding:8px }
-  .card small { display:block; color:var(--dim); font-size:10px; text-transform:uppercase }
-  .card b { display:block; font-size:18px; margin-top:2px }
-  table { width:100%; border-collapse:collapse; font-size:12px }
-  th { text-align:left; color:var(--dim); font-size:10px; text-transform:uppercase;
-    border-bottom:1px solid var(--line); padding:5px 4px }
-  td { border-bottom:1px solid #333399; padding:5px 4px }
-  .pos { color:var(--green) } .neg { color:var(--red) }
-  .empty { color:var(--dim) }
-  #logs { height:230px; overflow:auto; border:1px solid var(--line); padding:8px; font-size:11px }
-  .log { white-space:pre-wrap; word-break:break-word }
-  .log.error { color:var(--red) } .log.warning { color:var(--fg) }
-  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px }
-  .fields label { color:var(--dim); font-size:11px }
-  .fields input { width:100%; margin-top:3px; padding:6px }
-  .keys { position:fixed; left:0; right:0; bottom:0; display:flex; gap:2px;
-    background:#000040; border-top:2px solid var(--fg); padding:5px }
-  .keys button { flex:1; border:0; border-right:1px solid var(--line); font-size:11px; padding:6px 2px }
-  .keys button:last-child { border-right:0 }
-  @media(max-width:700px){ #sigma{font-size:16px} main{padding:10px} }
+  body {
+    margin:0; min-height:100vh; color:var(--fg); padding-bottom:54px;
+    font:13px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace;
+    background:
+      radial-gradient(circle at 15% -10%, rgba(56,232,255,.16), transparent 35%),
+      radial-gradient(circle at 85% 10%, rgba(185,140,255,.13), transparent 30%),
+      var(--bg);
+  }
+  button,input { font:inherit }
+  button {
+    color:var(--fg); background:#0b1b43; border:1px solid var(--line);
+    padding:8px 12px; cursor:pointer; text-transform:uppercase; letter-spacing:.08em;
+  }
+  button:hover:not(:disabled) { border-color:var(--cyan); color:var(--cyan) }
+  button:disabled { opacity:.3; cursor:default }
+  button.primary { border-color:var(--green); color:var(--green) }
+  button.danger { border-color:var(--red); color:var(--red) }
+  input { width:100%; color:var(--fg); background:#050c22; border:1px solid var(--line); padding:6px }
+
+  .topbar {
+    display:grid; grid-template-columns:minmax(230px,1fr) 2fr minmax(230px,1fr);
+    gap:12px; align-items:center; padding:12px 18px;
+    border-bottom:1px solid var(--line); background:rgba(3,6,22,.82);
+    backdrop-filter:blur(8px); position:sticky; top:0; z-index:5;
+  }
+  .brand { display:flex; align-items:center; gap:12px }
+  .mark {
+    display:grid; place-items:center; width:42px; height:42px;
+    border:1px solid var(--cyan); color:var(--cyan); font-weight:800; letter-spacing:.05em;
+    box-shadow:0 0 18px rgba(56,232,255,.2) inset;
+  }
+  .brand b { display:block; color:var(--yellow); letter-spacing:.12em }
+  .brand small { color:var(--dim); letter-spacing:.08em }
+  .ticker { color:var(--cyan); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .topright { display:flex; gap:8px; justify-content:flex-end; align-items:center; flex-wrap:wrap }
+  .pill { border:1px solid var(--line); padding:5px 8px; color:var(--dim); font-size:11px }
+  .pill b { color:var(--fg); font-weight:600 }
+  .pill.pos b { color:var(--green) } .pill.neg b { color:var(--red) }
+
+  .console {
+    padding:14px 18px 28px; max-width:1680px; margin:auto;
+    display:grid; grid-template-columns:1.25fr 1fr .9fr; gap:12px;
+  }
+  .panel {
+    background:linear-gradient(160deg,var(--panel),var(--panel2));
+    border:1px solid var(--line); padding:12px; min-width:0;
+    box-shadow:0 12px 28px rgba(0,0,0,.25);
+  }
+  .wide { grid-column:1 / -1 }
+  .phead { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px }
+  .phead h2 { margin:0; color:var(--dim); font-size:10px; letter-spacing:.18em; text-transform:uppercase }
+  .phead span { color:var(--cyan); font-size:10px; letter-spacing:.1em }
+
+  .hero {
+    display:grid; grid-template-columns:1.4fr .8fr; gap:18px; align-items:center;
+    background:linear-gradient(120deg,#07112d,#0d1f52 55%,#07142f);
+  }
+  .sigma { font-size:clamp(18px,2.4vw,34px); font-weight:800; letter-spacing:.02em; color:var(--yellow) }
+  .subline { color:var(--dim); margin-top:8px }
+  .verdict { display:inline-block; margin-top:10px; padding:5px 9px; border:1px solid var(--cyan); color:var(--cyan) }
+  .gauge { height:10px; background:#04091d; border:1px solid var(--line); margin-top:12px; position:relative }
+  .gauge i { position:absolute; left:50%; top:-3px; width:1px; height:14px; background:var(--dim) }
+  .gauge b { display:block; height:100%; background:linear-gradient(90deg,var(--red),var(--yellow),var(--green)) }
+  .actions { display:grid; gap:8px }
+  .actions button { width:100% }
+
+  .kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px }
+  .kv div { border:1px solid rgba(29,78,216,.5); padding:8px; background:rgba(3,6,22,.35) }
+  .kv small { display:block; color:var(--dim); font-size:9px; letter-spacing:.12em; text-transform:uppercase }
+  .kv b { display:block; font-size:19px; margin-top:2px; color:var(--fg) }
+  .pos { color:var(--green) !important } .neg { color:var(--red) !important }
+
+  canvas { width:100%; height:150px; display:block; background:#04091d; border:1px solid rgba(29,78,216,.5) }
+  .chartnote { display:flex; justify-content:space-between; color:var(--dim); font-size:10px; margin-top:6px }
+
+  table { width:100%; border-collapse:collapse; font-size:11px }
+  th { color:var(--dim); text-align:left; font-size:9px; letter-spacing:.1em; text-transform:uppercase; padding:5px 4px; border-bottom:1px solid var(--line) }
+  td { padding:5px 4px; border-bottom:1px solid rgba(29,78,216,.25) }
+  .scroll { max-height:220px; overflow:auto }
+  .logs { max-height:240px; overflow:auto; font-size:10px }
+  .log { white-space:pre-wrap; word-break:break-word; color:var(--dim); padding:2px 0 }
+  .log.error { color:var(--red) } .log.warning { color:var(--yellow) } .log.info { color:var(--fg) }
+  .empty { color:var(--dim); padding:10px 0 }
+
+  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px }
+  .fields label { color:var(--dim); font-size:9px; letter-spacing:.1em; text-transform:uppercase }
+  .fields input { margin-top:3px }
+
+  .cmdbar {
+    position:fixed; left:0; right:0; bottom:0; display:flex; gap:1px;
+    background:var(--line); border-top:1px solid var(--cyan); z-index:6;
+  }
+  .cmdbar button { flex:1; border:0; padding:9px 2px; font-size:10px; background:#050c22 }
+  .cmdbar button:hover { background:#0b1b43 }
+
+  .locked { text-align:center; padding:60px 20px }
+  .locked h1 { color:var(--yellow); letter-spacing:.14em }
+  .locked p { color:var(--dim) }
+
+  @media(max-width:1100px){ .console{grid-template-columns:1fr 1fr} .hero{grid-column:1/-1} }
+  @media(max-width:720px){
+    .topbar{grid-template-columns:1fr} .ticker{display:none}
+    .console{grid-template-columns:1fr;padding:10px}
+    .hero{grid-template-columns:1fr} .mark{width:34px;height:34px}
+  }
 </style>
 </head>
 <body>
-<header>
-  <b>POLY PAIR V2</b>
-  <span id="mode">live</span>
-  <span id="armed">NO KEY</span>
-  <span id="who"></span>
-  <span id="status" class="status">stopped</span>
-  <button id="loginBtn">GOOGLE LOGIN</button>
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">V2</div>
+    <div><b>POLYMARKET MACHINE</b><small>FAIR VALUE / INVENTORY ENGINE</small></div>
+  </div>
+  <div class="ticker" id="ticker">WAITING FOR LIVE BOOKS...</div>
+  <div class="topright">
+    <span class="pill" id="clock">--:--:-- UTC</span>
+    <span class="pill" id="keyState">NO KEY</span>
+    <span class="pill" id="loginBtn">GOOGLE LOGIN</span>
+  </div>
 </header>
 
-<main>
-  <section>
-    <h2>Decision line</h2>
-    <div id="sigma">SIGMA = waiting for book...</div>
-    <div class="controls">
-      <button id="startBtn">F1 START</button>
-      <button id="stopBtn" disabled>F2 STOP</button>
-      <button id="closeBtn">F4 MERGE</button>
-      <button id="killBtn">F5 KILL</button>
+<main class="console" id="console">
+  <section class="panel hero wide">
+    <div>
+      <div class="phead"><h2>Decision line</h2><span id="mode">MODE LIVE / V2</span></div>
+      <div class="sigma" id="sigma">SIGMA = waiting for model...</div>
+      <div class="subline" id="subline">Fair probability, book probability and turnover are sampled every tick.</div>
+      <div class="verdict" id="verdict">SCANNING</div>
+      <div class="gauge"><b id="gauge" style="width:50%"></b><i></i></div>
     </div>
-    <div id="hint"></div>
-  </section>
-
-  <section>
-    <h2>Account</h2>
-    <div class="grid">
-      <div class="card"><small>Equity</small><b id="equity">-</b></div>
-      <div class="card"><small>Cash</small><b id="cash">-</b></div>
-      <div class="card"><small>Exposure</small><b id="exposure">-</b></div>
-      <div class="card"><small>Realized</small><b id="pnl">-</b></div>
-      <div class="card"><small>Daily PnL</small><b id="daily">-</b></div>
-      <div class="card"><small>Win rate</small><b id="winrate">-</b></div>
-      <div class="card"><small>Trades</small><b id="tradesCount">-</b></div>
-      <div class="card"><small>Markets</small><b id="marketsCount">-</b></div>
-      <div class="card"><small>Matched pairs</small><b id="matched">-</b></div>
-      <div class="card"><small>Residual shares</small><b id="residual">-</b></div>
-      <div class="card"><small>Model edge</small><b id="modelEdge">-</b></div>
-      <div class="card"><small>Turnover / hr</small><b id="turnover">-</b></div>
+    <div class="actions">
+      <button id="startBtn" class="primary">F1 Start machine</button>
+      <button id="stopBtn" disabled>F2 Stop machine</button>
+      <button id="closeBtn">F4 Merge and close</button>
+      <button id="killBtn" class="danger">F5 Kill switch</button>
     </div>
   </section>
 
-  <section>
-    <h2>Trades today</h2>
-    <div id="trades"><div class="empty">No trades yet</div></div>
+  <section class="panel">
+    <div class="phead"><h2>Model book edge oscillator</h2><span id="oscNow">0.000</span></div>
+    <canvas id="edgeChart"></canvas>
+    <div class="chartnote"><span>FAIR MINUS BOOK</span><span id="oscThreshold">THRESHOLD 0.025</span></div>
   </section>
 
-  <section id="bookSection">
-    <h2>Book</h2>
-    <div id="markets"><div class="empty">Start the machine to load books</div></div>
+  <section class="panel">
+    <div class="phead"><h2>State space estimator</h2><span>KALMAN ON LOGIT P</span></div>
+    <div class="kv">
+      <div><small>Fair Up</small><b id="fairValue">-</b></div>
+      <div><small>Book Up</small><b id="bookValue">-</b></div>
+      <div><small>Book tilt</small><b id="bookTilt">-</b></div>
+      <div><small>Gain</small><b id="fairGain">-</b></div>
+    </div>
+    <div class="chartnote"><span id="modelMarket">NO ACTIVE MARKET</span><span id="modelTime">-</span></div>
   </section>
 
-  <section>
-    <h2>Log</h2>
-    <div id="logs"></div>
+  <section class="panel">
+    <div class="phead"><h2>Live account</h2><span id="status">STOPPED</span></div>
+    <div class="kv">
+      <div><small>Equity</small><b id="equity">-</b></div>
+      <div><small>Cash</small><b id="cash">-</b></div>
+      <div><small>Exposure</small><b id="exposure">-</b></div>
+      <div><small>Realized</small><b id="pnl">-</b></div>
+      <div><small>Daily PnL</small><b id="daily">-</b></div>
+      <div><small>Win rate</small><b id="winrate">-</b></div>
+    </div>
   </section>
 
-  <section>
-    <h2>Size and fees</h2>
+  <section class="panel">
+    <div class="phead"><h2>Quant metrics</h2><span>LIVE</span></div>
+    <div class="kv">
+      <div><small>Turnover hr</small><b id="turnover">-</b></div>
+      <div><small>Matched pairs</small><b id="matched">-</b></div>
+      <div><small>Residual</small><b id="residual">-</b></div>
+      <div><small>Fills min</small><b id="fillsMin">-</b></div>
+      <div><small>Avg fill</small><b id="avgFill">-</b></div>
+      <div><small>Trades today</small><b id="tradesCount">-</b></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="phead"><h2>Inventory phase portrait</h2><span>UP VERSUS DOWN SHARES</span></div>
+    <canvas id="phaseChart"></canvas>
+    <div class="chartnote"><span>NEAR DIAGONAL = MATCHED</span><span id="balanceNow">BALANCE -</span></div>
+  </section>
+
+  <section class="panel">
+    <div class="phead"><h2>Equity trace</h2><span id="equityTrades">0 SNAPSHOTS</span></div>
+    <canvas id="equityChart"></canvas>
+    <div class="chartnote"><span id="hint">Ready.</span><span id="uptime">0s</span></div>
+  </section>
+
+  <section class="panel wide">
+    <div class="phead"><h2>Live books and model edge</h2><span id="marketsCount">0 MARKETS</span></div>
+    <div class="scroll" id="markets"><div class="empty">Start the machine to load books.</div></div>
+  </section>
+
+  <section class="panel wide">
+    <div class="phead"><h2>Fill arrival and matched pairs</h2><span id="tradesHead">0 ROWS</span></div>
+    <div class="scroll" id="trades"><div class="empty">No fills yet.</div></div>
+  </section>
+
+  <section class="panel wide">
+    <div class="phead"><h2>Flip log</h2><span>LAST 100 EVENTS</span></div>
+    <div class="logs" id="logs"></div>
+  </section>
+
+  <section class="panel wide">
+    <div class="phead"><h2>Model controls</h2><span id="saveNote">SAVE APPLIES TO THIS RUN</span></div>
     <div class="fields" id="fields"></div>
-    <div class="controls" style="margin-top:10px"><button id="saveSettings">SAVE</button></div>
+    <div style="margin-top:10px"><button id="saveSettings">Save model settings</button></div>
+    <div id="lockedNotice" class="empty" style="display:none">Google login required to control the machine.</div>
   </section>
 </main>
 
-<div class="keys">
-  <button id="f1">F1 START</button>
-  <button id="f2">F2 STOP</button>
-  <button id="f3">F3 SIZE</button>
-  <button id="f4">F4 MERGE</button>
-  <button id="f5">F5 KILL</button>
-  <button id="f6">F6 BOOK</button>
+<div class="cmdbar">
+  <button id="f1">F1 START</button><button id="f2">F2 STOP</button>
+  <button id="f3">F3 SIZE</button><button id="f4">F4 MERGE</button>
+  <button id="f5">F5 KILL</button><button id="f6">F6 BOOK</button>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const API_BASE = location.hostname.endsWith('github.io') ? 'http://127.0.0.1:8000' : '';
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = (v) => '$' + Number(v || 0).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+const money = (v) => '$' + Number(v || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const cls = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-let config = {};
-let markets = [];
-let sessionState = {};
-let statusState = {};
+const num = (v,d=2) => v == null || isNaN(Number(v)) ? '-' : Number(v).toFixed(d);
+
+let config = {}, sessionState = {}, statusState = {}, markets = [];
+let edgeHistory = [], equityHistory = [];
 
 const FIELDS = [
-  ['max_trade','SIZE $'], ['max_exposure','MAX EXPOSURE $'], ['max_positions','MAX POSITIONS'],
-  ['fair_gain','FAIR GAIN'], ['book_weight','BOOK WEIGHT'], ['edge_threshold','EDGE THRESHOLD'],
-  ['hedge_threshold','HEDGE THRESHOLD'], ['min_turnover','MIN TURNOVER'],
-  ['taker_fee_buffer','TAKER FEE'], ['poll_seconds','POLL SEC']
+  ['max_trade','Size dollars'], ['max_exposure','Max exposure'], ['max_positions','Max positions'],
+  ['fair_gain','Fair gain'], ['book_weight','Book weight'], ['edge_threshold','Edge threshold'],
+  ['hedge_threshold','Hedge threshold'], ['min_turnover','Min turnover'],
+  ['quote_offset','Quote offset'], ['pair_target','Pair target'], ['poll_seconds','Poll seconds']
 ];
 $('fields').innerHTML = FIELDS.map(([k,label]) =>
   `<label>${label}<input id="f_${k}" type="number" step="any"></label>`).join('');
@@ -152,85 +263,111 @@ async function api(path, options = {}) {
   return res.json();
 }
 
+function bestSignal(s) {
+  const rows = Object.entries(s.model_signals || {});
+  if (!rows.length) return null;
+  rows.sort((a,b) => b[1].turnover - a[1].turnover);
+  return { id:rows[0][0], ...rows[0][1] };
+}
+
+function signalVerdict(sig) {
+  if (!sig) return 'SCANNING';
+  const threshold = Number(config.edge_threshold ?? 0.025);
+  if (Math.abs(sig.oscillator) < threshold) return 'NO EDGE, SCANNING';
+  return sig.oscillator > 0 ? 'UP CHEAP, QUOTE UP' : 'DOWN CHEAP, QUOTE DOWN';
+}
+
 function renderSession(session) {
   sessionState = session;
   const locked = session.google_login_enabled && !session.authenticated;
-  $('who').textContent = session.authenticated ? session.email.toUpperCase() : '';
-  $('loginBtn').textContent = session.authenticated ? 'LOGOUT' : 'GOOGLE LOGIN';
-  if (locked) {
-    $('status').textContent = 'GOOGLE LOGIN REQUIRED';
-    $('startBtn').disabled = true;
-    $('stopBtn').disabled = true;
-    $('hint').textContent = 'Sign in with your allowed Google account to control the machine.';
-  }
+  $('loginBtn').textContent = session.authenticated ? 'LOGOUT ' + session.email : 'GOOGLE LOGIN';
+  $('keyState').textContent = config.has_credentials ? 'LIVE KEY ARMED' : 'NO KEY';
+  $('keyState').style.color = config.has_credentials ? 'var(--green)' : 'var(--red)';
+  $('lockedNotice').style.display = locked ? 'block' : 'none';
+  ['startBtn','stopBtn','closeBtn','killBtn','f1','f2','f4','f5','saveSettings'].forEach(id => {
+    $(id).disabled = locked;
+  });
+  if (locked) $('status').textContent = 'LOGIN REQUIRED';
   return locked;
 }
 
-function sigmaLine() {
-  const signals = Object.values(statusState.model_signals || {});
-  if (!signals.length) return 'SIGMA = waiting for model...';
-  const row = signals.sort((a,b) => b.turnover - a.turnover)[0];
-  const verdict = Math.abs(row.oscillator) >= Number(config.edge_threshold ?? 0.025)
-    ? (row.oscillator > 0 ? 'UP CHEAP. QUOTE UP.' : 'DOWN CHEAP. QUOTE DOWN.')
-    : 'no edge, scanning.';
-  return `SIGMA = FAIR ${row.fair.toFixed(3)} VS BOOK ${row.book.toFixed(3)} = ` +
-    `${row.oscillator >= 0 ? '+' : ''}${row.oscillator.toFixed(3)}. ${verdict}`;
+function renderHero(s) {
+  const sig = bestSignal(s);
+  if (!sig) {
+    $('sigma').textContent = 'SIGMA = waiting for model...';
+    $('subline').textContent = 'Fair probability, book probability and turnover are sampled every tick.';
+    $('verdict').textContent = 'SCANNING';
+    $('gauge').style.width = '50%';
+    return;
+  }
+  $('sigma').textContent = `SIGMA = FAIR ${num(sig.fair,3)} + BOOK ${num(sig.book,3)} = ${num(sig.oscillator,3)}`;
+  $('subline').textContent = `BEST MARKET ${sig.id} | TURNOVER ${num(sig.turnover,1)} PER HOUR | RESIDUAL ${num(sig.residual,0)}`;
+  $('verdict').textContent = signalVerdict(sig);
+  $('verdict').style.color = Math.abs(sig.oscillator) >= Number(config.edge_threshold ?? .025) ? 'var(--cyan)' : 'var(--dim)';
+  $('gauge').style.width = Math.max(2, Math.min(98, 50 + sig.oscillator * 900)) + '%';
+  $('oscNow').textContent = (sig.oscillator >= 0 ? '+' : '') + num(sig.oscillator,3);
+  $('fairValue').textContent = num(sig.fair,3);
+  $('bookValue').textContent = num(sig.book,3);
+  $('bookTilt').textContent = num((sig.fair - sig.book) - sig.oscillator,3);
+  $('fairGain').textContent = num(config.fair_gain,2);
+  $('modelMarket').textContent = 'MARKET ' + String(sig.id).slice(0,18);
+  $('modelTime').textContent = num(sig.seconds_to_end,0) + 's TO CLOSE';
+  edgeHistory.push(sig.oscillator);
+  if (edgeHistory.length > 80) edgeHistory.shift();
 }
 
-function renderStatus(s) {
-  statusState = s;
-  $('sigma').textContent = sigmaLine();
-  const running = s.status === 'running';
-  $('mode').textContent = 'MODE ' + s.mode.toUpperCase() + ' / ' + (s.strategy || 'pair').toUpperCase();
-  $('armed').textContent = config.has_credentials ? 'LIVE KEY ARMED' : 'NO KEY';
-  $('armed').style.color = config.has_credentials ? 'var(--green)' : 'var(--red)';
-  $('status').textContent = s.last_error ? s.status + ' / ' + s.last_error.slice(0,70) : s.status;
-  $('startBtn').disabled = running || s.status === 'stopping';
-  $('stopBtn').disabled = !running;
+function renderAccount(s) {
+  $('status').textContent = (s.last_error ? s.status + ' / ' + s.last_error.slice(0,28) : s.status).toUpperCase();
+  $('mode').textContent = `MODE ${String(s.mode).toUpperCase()} / ${String(s.strategy || 'v2').toUpperCase()}`;
   $('equity').textContent = money(s.equity);
   $('cash').textContent = money(s.cash);
   $('exposure').textContent = money(s.exposure);
-  $('pnl').textContent = money(s.realized_pnl);
-  $('pnl').className = cls(s.realized_pnl);
-  $('daily').textContent = money(s.daily_realized_pnl);
-  $('daily').className = cls(s.daily_realized_pnl);
-  $('winrate').textContent = s.win_rate + '%';
+  $('pnl').textContent = money(s.realized_pnl); $('pnl').className = cls(s.realized_pnl);
+  $('daily').textContent = money(s.daily_realized_pnl); $('daily').className = cls(s.daily_realized_pnl);
+  $('winrate').textContent = num(s.win_rate,1) + '%';
   $('tradesCount').textContent = s.trades_today;
-  $('marketsCount').textContent = s.tracked_markets;
-  $('matched').textContent = Number(s.matched_pairs || 0).toFixed(0);
-  $('residual').textContent = Number(s.residual_shares || 0).toFixed(0);
-  const signals = Object.values(s.model_signals || {});
-  const best = signals.sort((a,b) => b.turnover - a.turnover)[0];
-  $('modelEdge').textContent = best ? `${best.oscillator >= 0 ? '+' : ''}${best.oscillator.toFixed(3)}` : '-';
-  $('modelEdge').className = best ? cls(best.oscillator) : '';
-  $('turnover').textContent = best ? best.turnover.toFixed(1) : '-';
-  $('hint').textContent = s.kill_switch
-    ? 'KILL SWITCH ACTIVE. Entries stopped.'
-    : (config.has_credentials ? 'Real account armed. Pairs use the wallet in .env.' : 'Add POLYMARKET_PRIVATE_KEY to .env to arm real orders.');
+  $('turnover').textContent = num(bestSignal(s)?.turnover,1);
+  $('matched').textContent = num(s.matched_pairs,0);
+  $('residual').textContent = num(s.residual_shares,0);
+  $('marketsCount').textContent = s.tracked_markets + ' MARKETS';
+  $('uptime').textContent = num(s.uptime_seconds,0) + 's';
+  $('hint').textContent = s.kill_switch ? 'KILL SWITCH ACTIVE. ENTRIES STOPPED.' : 'MACHINE READY.';
+  const running = s.status === 'running';
+  $('startBtn').disabled = running || s.status === 'stopping' || (sessionState.google_login_enabled && !sessionState.authenticated);
+  $('stopBtn').disabled = !running;
+  $('clock').textContent = new Date().toISOString().slice(11,19) + ' UTC';
 }
 
 function renderTrades(rows) {
   const body = rows.map(t => `<tr><td>${new Date(t.ts*1000).toLocaleTimeString()}</td>
-    <td>${t.price.toFixed(3)}</td><td>${Number(t.shares).toFixed(0)}</td>
-    <td>${money(t.amount)}</td><td class="${cls(t.pnl)}">${t.action==='SELL' ? money(t.pnl) : '-'}</td>
-    <td>${esc(String(t.reason).slice(0,52))}</td></tr>`).join('');
-  $('trades').innerHTML = body ? `<table><thead><tr><th>Time</th><th>UP+DOWN</th><th>Pairs</th><th>Cost</th><th>PnL</th><th>Reason</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">No trades yet</div>';
+    <td>${esc(t.action)}</td><td>${esc(t.side)}</td><td>${num(t.price,3)}</td>
+    <td>${num(t.shares,0)}</td><td>${money(t.amount)}</td>
+    <td class="${cls(t.pnl)}">${t.action === 'SELL' ? money(t.pnl) : '-'}</td>
+    <td>${esc(String(t.reason).slice(0,60))}</td></tr>`).join('');
+  $('trades').innerHTML = body ? `<table><thead><tr><th>Time</th><th>Action</th><th>Side</th><th>Price</th><th>Size</th><th>Value</th><th>PnL</th><th>Reason</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">No fills yet.</div>';
+  $('tradesHead').textContent = rows.length + ' ROWS';
+  const fills = rows.filter(t => t.action === 'BUY');
+  $('fillsMin').textContent = num(fills.length / 3,1);
+  $('avgFill').textContent = money(fills.reduce((a,t) => a + t.amount, 0) / Math.max(1,fills.length));
 }
 
-function renderMarkets(rows) {
+function renderMarkets(rows, s) {
   markets = rows;
-  $('sigma').textContent = sigmaLine();
-  const now = Date.now() / 1000;
-  const body = rows.filter(m => m.quote).slice(0,24).map(m => {
-    const up = m.quote.yes_ask, down = m.quote.no_ask, sum = up + down;
-    const sig = (statusState.model_signals || {})[m.id] || {};
-    const ends = m.window_end ? Math.max(0, m.window_end - now) : 0;
-    return `<tr><td>${esc(m.category)} ${esc(m.asset)}</td><td>${up.toFixed(3)}</td><td>${down.toFixed(3)}</td>
-      <td>${sig.fair != null ? sig.fair.toFixed(3) : '-'}</td>
-      <td class="${cls(sig.oscillator || 0)}">${sig.oscillator != null ? sig.oscillator.toFixed(3) : '-'}</td>
-      <td>${ends ? ends.toFixed(0)+'s' : '-'}</td></tr>`;
+  const signals = s.model_signals || {};
+  const ticks = rows.filter(m => m.quote).map(m => {
+    const up = m.quote.yes_ask, down = m.quote.no_ask;
+    const sig = signals[m.id] || {};
+    return `${esc(String(m.asset || m.category).toUpperCase())} UP ${num(up,3)} DOWN ${num(down,3)} FAIR ${num(sig.fair,3)}`;
+  }).join('   |   ');
+  $('ticker').textContent = ticks || 'WAITING FOR LIVE BOOKS...';
+  const body = rows.filter(m => m.quote).slice(0,30).map(m => {
+    const q = m.quote, sig = signals[m.id] || {};
+    return `<tr><td>${esc(m.category)} ${esc(m.asset)}</td><td>${num(q.yes_ask,3)}</td><td>${num(q.no_ask,3)}</td>
+      <td>${num(sig.fair,3)}</td><td class="${cls(sig.oscillator)}">${num(sig.oscillator,3)}</td>
+      <td>${num(sig.turnover,1)}</td><td>${num(sig.residual,0)}</td>
+      <td>${m.window_end ? num(Math.max(0,m.window_end-Date.now()/1000),0)+'s' : '-'}</td></tr>`;
   }).join('');
-  $('markets').innerHTML = body ? `<table><thead><tr><th>Market</th><th>Up ask</th><th>Down ask</th><th>Fair</th><th>Edge</th><th>Ends</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">No live books</div>';
+  $('markets').innerHTML = body ? `<table><thead><tr><th>Market</th><th>Up ask</th><th>Down ask</th><th>Fair</th><th>Edge</th><th>Turnover</th><th>Residual</th><th>Ends</th></tr></thead><tbody>${body}</tbody></table>` : '<div class="empty">No live books.</div>';
 }
 
 function renderLogs(rows) {
@@ -239,53 +376,97 @@ function renderLogs(rows) {
   $('logs').scrollTop = $('logs').scrollHeight;
 }
 
+function canvasLine(canvas, values, color) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.clientWidth, h = canvas.height = canvas.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = 'rgba(127,150,200,.22)';
+  for (let i=1;i<5;i++){ ctx.beginPath(); ctx.moveTo(0,h*i/5); ctx.lineTo(w,h*i/5); ctx.stroke(); }
+  if (!values.length) return;
+  const min = Math.min(...values,0), max = Math.max(...values,1);
+  const span = max - min || 1;
+  ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+  values.forEach((v,i) => {
+    const x = i / Math.max(1,values.length-1) * w;
+    const y = h - ((v-min)/span) * h;
+    i ? ctx.lineTo(x,y) : ctx.moveTo(x,y);
+  });
+  ctx.stroke();
+}
+
+function renderEdgeChart() {
+  canvasLine($('edgeChart'), edgeHistory, '#38e8ff');
+  $('oscThreshold').textContent = 'THRESHOLD ' + num(config.edge_threshold,3);
+}
+
+function renderEquityChart(rows) {
+  equityHistory = rows.map(r => Number(r.equity || 0));
+  $('equityTrades').textContent = equityHistory.length + ' SNAPSHOTS';
+  canvasLine($('equityChart'), equityHistory, '#ffe45e');
+}
+
+function renderPhase(positions) {
+  const canvas = $('phaseChart'), ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.clientWidth, h = canvas.height = canvas.clientHeight;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = 'rgba(127,150,200,.25)';
+  ctx.beginPath(); ctx.moveTo(0,h); ctx.lineTo(w,0); ctx.stroke();
+  const pairs = positions.filter(p => p.up_shares != null);
+  const max = Math.max(10, ...pairs.map(p => Math.max(p.up_shares,p.down_shares)));
+  pairs.forEach(p => {
+    ctx.fillStyle = p.residual >= 0 ? '#5dff9b' : '#b98cff';
+    const x = p.up_shares / max * w, y = h - p.down_shares / max * h;
+    ctx.fillRect(x-3,y-3,6,6);
+  });
+  if (pairs.length) {
+    const b = pairs[0].balance;
+    $('balanceNow').textContent = 'BALANCE ' + num(b,2);
+  }
+}
+
 async function refresh() {
   try {
     const session = await api('/api/session');
     if (renderSession(session)) return;
-    const [s, trades, logs, cfg, rows] = await Promise.all([
-      api('/api/status'), api('/api/trades?limit=80'), api('/api/logs?limit=100'),
-      api('/api/config'), api('/api/markets')
+    const [s, cfg, trades, logs, rows, equity] = await Promise.all([
+      api('/api/status'), api('/api/config'), api('/api/trades?limit=100'),
+      api('/api/logs?limit=100'), api('/api/markets'), api('/api/equity?limit=100')
     ]);
-    config = cfg;
-    renderStatus(s); renderTrades(trades); renderLogs(logs); renderMarkets(rows);
+    config = cfg; statusState = s;
     FIELDS.forEach(([k]) => { if (document.activeElement !== $('f_'+k)) $('f_'+k).value = config[k]; });
-  } catch (e) { $('status').textContent = 'API error: ' + e.message; }
+    renderHero(s); renderAccount(s); renderMarkets(rows,s); renderTrades(trades);
+    renderLogs(logs); renderEdgeChart(); renderEquityChart(equity); renderPhase(s.positions || []);
+    $('keyState').textContent = config.has_credentials ? 'LIVE KEY ARMED' : 'NO KEY';
+  } catch (e) { $('status').textContent = 'API ERROR: ' + e.message; }
 }
 
-function locked() {
-  return sessionState.google_login_enabled && !sessionState.authenticated;
-}
+function locked() { return sessionState.google_login_enabled && !sessionState.authenticated; }
 async function start() {
   if (locked()) return;
-  try { await api('/api/start', {method:'POST', body:'{}'}); }
-  catch (e) { alert(e.message); }
+  try { await api('/api/start',{method:'POST',body:'{}'}); } catch (e) { alert(e.message); }
   refresh();
 }
 async function stop(close = false) {
   if (locked()) return;
-  await api('/api/stop', {method:'POST', body:JSON.stringify({close_positions:close})});
+  await api('/api/stop',{method:'POST',body:JSON.stringify({close_positions:close})});
   refresh();
 }
-$('startBtn').onclick = start;
-$('f1').onclick = start;
-$('stopBtn').onclick = () => stop();
-$('f2').onclick = () => stop();
-$('closeBtn').onclick = async () => { await api('/api/close-all', {method:'POST', body:'{}'}); refresh(); };
+$('startBtn').onclick = start; $('f1').onclick = start;
+$('stopBtn').onclick = () => stop(); $('f2').onclick = () => stop();
+$('closeBtn').onclick = async () => { if (locked()) return; await api('/api/close-all',{method:'POST',body:'{}'}); refresh(); };
 $('f4').onclick = $('closeBtn').onclick;
-$('killBtn').onclick = () => stop(true);
-$('f5').onclick = $('killBtn').onclick;
+$('killBtn').onclick = () => stop(true); $('f5').onclick = $('killBtn').onclick;
 $('f3').onclick = () => $('f_max_trade').focus();
-$('f6').onclick = () => $('bookSection').scrollIntoView({behavior:'smooth'});
+$('f6').onclick = () => $('markets').scrollIntoView({behavior:'smooth'});
 $('saveSettings').onclick = async () => {
   if (locked()) return;
   const body = {};
   FIELDS.forEach(([k]) => { const v = parseFloat($('f_'+k).value); if (!isNaN(v)) body[k] = v; });
-  await api('/api/settings', {method:'POST', body:JSON.stringify(body)}); refresh();
+  await api('/api/settings',{method:'POST',body:JSON.stringify(body)}); refresh();
 };
 $('loginBtn').onclick = async () => {
   if (sessionState.authenticated) {
-    await fetch(API_BASE + '/auth/logout', {method:'POST', credentials:'include'});
+    await fetch(API_BASE + '/auth/logout',{method:'POST',credentials:'include'});
     location.href = location.hostname.endsWith('github.io') ? 'http://127.0.0.1:8000/' : '/';
     return;
   }
@@ -295,7 +476,7 @@ $('loginBtn').onclick = async () => {
 };
 
 refresh();
-setInterval(refresh, 2500);
+setInterval(refresh,2500);
 </script>
 </body>
 </html>

@@ -12,7 +12,15 @@ model edge, turnover, positions, logs and a backtester.
 
 Newest first. Older entries are kept and marked `(previous)` instead of being deleted - never rewrite history.
 
-### 2026-11-27 - Push 1c23d8c
+### 2026-11-27 - New v2 machine console
+
+- Replaced the old DOS dashboard with the new v2 machine console.
+- Added model book edge oscillator, state space estimator, inventory phase portrait, equity trace and live quant metrics.
+- Added live book table with fair probability, model edge, turnover and residual shares.
+- Kept Start, Stop, Merge, Kill, model controls and Google login.
+- Added up and down share detail to the status snapshot for the phase portrait.
+
+### 2026-11-27 - Push 1c23d8c (previous)
 
 - feat: v2 two-sided inventory machine
 
