@@ -12,7 +12,11 @@ model edge, turnover, positions, logs and a backtester.
 
 Newest first. Older entries are kept and marked `(previous)` instead of being deleted - never rewrite history.
 
-### 2026-11-27 - Poly Bot v2
+### 2026-11-27 - Push 1c23d8c
+
+- feat: v2 two-sided inventory machine
+
+### 2026-11-27 - Poly Bot v2 (previous)
 
 - Created new repo comradeonboard/poly-bot-v2 from the current machine.
 - Added the v2 two-sided inventory engine: filtered fair probability, book imbalance tilt, edge oscillator, hedge side selection and capital turnover ranking.
