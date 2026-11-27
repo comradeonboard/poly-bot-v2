@@ -12,7 +12,11 @@ model edge, turnover, positions, logs and a backtester.
 
 Newest first. Older entries are kept and marked `(previous)` instead of being deleted - never rewrite history.
 
-### 2026-11-27 - Clean controls
+### 2026-11-27 - Push 73c77d7
+
+- ui: clean controls and hide unconfigured login
+
+### 2026-11-27 - Clean controls (previous)
 
 - Removed the F1 to F6 key bar and function key labels from the dashboard.
 - Hid the Google login control while OAuth credentials are not configured, so the page no longer shows the configuration error.
